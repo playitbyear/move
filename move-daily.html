@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Move Daily">
+<meta name="theme-color" content="#f7f5f0">
+<title>Move Daily</title>
+<link rel="manifest" href="data:application/json;base64,eyJuYW1lIjoiTW92ZSBEYWlseSIsInNob3J0X25hbWUiOiJNb3ZlIiwiZGlzcGxheSI6InN0YW5kYWxvbmUiLCJzdGFydF91cmwiOiIuIiwiYmFja2dyb3VuZF9jb2xvciI6IiNmN2Y1ZjAiLCJ0aGVtZV9jb2xvciI6IiNmN2Y1ZjAifQ==">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  :root {
+    --bg: #f7f5f0;
+    --card: #ffffff;
+    --border: #e8e5dd;
+    --text: #1a1a1a;
+    --text-mid: #777777;
+    --text-light: #999999;
+    --text-faint: #cccccc;
+    --accent: #2d6a4f;
+    --accent-light: #f0f7f3;
+    --accent-border: #b7d9c4;
+    --nudge-bg: #eae7df;
+    --nudge-border: #c4a35a;
+    --nudge-text: #4a4538;
+    --done-bg: #2d6a4f;
+    --font: 'IBM Plex Mono', 'SF Mono', monospace;
+  }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom) 0;
+  }
+
+  .app {
+    max-width: 460px;
+    margin: 0 auto;
+    padding: 24px 16px;
+    padding-top: calc(24px + env(safe-area-inset-top));
+  }
+
+  /* Header */
+  .header { margin-bottom: 28px; }
+  .header-meta {
+    font-size: 11px; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--text-light); margin-bottom: 4px;
+  }
+  .header-title {
+    font-size: 22px; font-weight: 700; line-height: 1.2;
+    color: var(--text); margin-bottom: 2px;
+  }
+  .header-sub { font-size: 12px; color: var(--text-mid); }
+
+  /* Nudge */
+  .nudge {
+    background: var(--nudge-bg);
+    border-left: 3px solid var(--nudge-border);
+    padding: 12px 14px;
+    font-size: 13px; line-height: 1.5;
+    color: var(--nudge-text);
+    margin-bottom: 24px;
+    border-radius: 0 6px 6px 0;
+  }
+
+  /* Week dots */
+  .week-dots {
+    display: flex; gap: 6px; margin-bottom: 24px; align-items: center;
+  }
+  .dot-col {
+    display: flex; flex-direction: column; align-items: center; flex: 1;
+  }
+  .dot-label {
+    font-size: 10px; color: var(--text-faint); margin-bottom: 4px;
+  }
+  .dot-label.today { color: var(--text); font-weight: 700; }
+  .dot {
+    width: 28px; height: 28px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; transition: all 0.2s ease;
+  }
+  .dot.empty { border: 2px solid #d4d0c8; background: transparent; color: transparent; }
+  .dot.today-empty { border: 2px solid var(--accent); background: var(--card); }
+  .dot.filled { background: var(--accent); color: #fff; border: none; }
+
+  /* Stats */
+  .stats { display: flex; gap: 12px; margin-bottom: 28px; }
+  .stat {
+    flex: 1; background: var(--card); border-radius: 8px;
+    padding: 12px 10px; text-align: center;
+    border: 1px solid var(--border);
+  }
+  .stat-val { font-size: 18px; font-weight: 700; color: var(--text); }
+  .stat-label {
+    font-size: 10px; color: var(--text-light);
+    text-transform: uppercase; letter-spacing: 0.08em; margin-top: 2px;
+  }
+
+  /* Session buttons */
+  .sessions-header {
+    font-size: 12px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.1em; color: var(--text-light); margin-bottom: 10px;
+  }
+  .sessions { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+  .session-btn {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 8px; padding: 14px 16px;
+    text-align: left; cursor: pointer;
+    font-family: var(--font); transition: all 0.15s ease;
+    display: flex; align-items: flex-start; gap: 12px;
+    -webkit-appearance: none; appearance: none;
+  }
+  .session-btn:active, .session-btn:hover {
+    border-color: var(--accent); background: var(--accent-light);
+  }
+  .session-emoji { font-size: 22px; line-height: 1; }
+  .session-label { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 3px; }
+  .session-detail { font-size: 12px; color: var(--text-mid); line-height: 1.4; }
+
+  /* Done state */
+  .done-card {
+    background: var(--done-bg); color: #fff; border-radius: 10px;
+    padding: 20px 18px; margin-bottom: 16px; text-align: center;
+  }
+  .done-emoji { font-size: 28px; margin-bottom: 6px; }
+  .done-title { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .done-sub { font-size: 12px; opacity: 0.7; }
+  .undo-btn {
+    margin-top: 12px; background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.3); color: #fff;
+    border-radius: 6px; padding: 6px 14px; font-size: 11px;
+    cursor: pointer; font-family: var(--font);
+    -webkit-appearance: none; appearance: none;
+  }
+
+  /* PT */
+  .pt-row {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 8px; padding: 14px 16px;
+    cursor: pointer; margin-bottom: 28px;
+    transition: all 0.2s ease; user-select: none;
+    -webkit-user-select: none;
+  }
+  .pt-row.done { background: var(--accent-light); border-color: var(--accent-border); }
+  .pt-check {
+    width: 22px; height: 22px; border-radius: 4px;
+    border: 2px solid #ccc; background: transparent;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; color: #fff; flex-shrink: 0;
+    transition: all 0.15s ease;
+  }
+  .pt-check.checked { border-color: var(--accent); background: var(--accent); }
+  .pt-label { font-size: 13px; font-weight: 600; color: var(--text); }
+  .pt-label.done-label { color: var(--accent); }
+  .pt-sub { font-size: 11px; color: var(--text-light); margin-top: 2px; }
+
+  /* Details */
+  details { margin-bottom: 20px; }
+  summary {
+    font-size: 12px; color: var(--text-light); cursor: pointer;
+    font-family: var(--font); margin-bottom: 8px; user-select: none;
+    -webkit-user-select: none;
+  }
+  .plan-phase {
+    margin-bottom: 16px; padding: 12px 14px;
+    border: 1px solid transparent; border-radius: 8px;
+  }
+  .plan-phase.current { background: var(--card); border-color: var(--border); }
+  .plan-phase-title { font-size: 12px; font-weight: 700; margin-bottom: 6px; color: var(--text-light); }
+  .plan-phase-title.current-title { color: var(--accent); }
+  .plan-session {
+    font-size: 11px; color: var(--text-mid); margin-bottom: 3px;
+    padding-left: 8px; border-left: 2px solid var(--border);
+  }
+
+  .settings-btn {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 6px; padding: 8px 16px; font-size: 11px;
+    cursor: pointer; font-family: var(--font); color: var(--text-light);
+    -webkit-appearance: none; appearance: none;
+  }
+
+  .footer {
+    font-size: 10px; color: var(--text-faint); text-align: center;
+    margin-top: 32px; padding-top: 16px;
+    border-top: 1px solid var(--nudge-bg);
+  }
+
+  /* Animation */
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .fade-in { animation: fadeIn 0.3s ease forwards; }
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+
+<script>
+// ─── Program Data ───
+const PHASES = [
+  {
+    name: "Build the Habit",
+    weeks: [1, 2, 3],
+    daysPerWeek: 3,
+    sessions: [
+      { type: "ride", label: "Ride", detail: "Easy, 30\u201340 min. Flat route, conversational pace. High cadence, don\u2019t grind.", emoji: "\ud83d\udeb2" },
+      { type: "swim", label: "Swim", detail: "25\u201330 min. Freestyle or backstroke. Don\u2019t worry about distance, just move.", emoji: "\ud83c\udfca" },
+      { type: "walk", label: "Long Walk", detail: "40\u201360 min. Brisk pace, podcast on. Good day to add PT exercises.", emoji: "\ud83d\udeb6" },
+    ],
+  },
+  {
+    name: "Add a Day, Add Effort",
+    weeks: [4, 5, 6],
+    daysPerWeek: 4,
+    sessions: [
+      { type: "ride", label: "Ride", detail: "45\u201360 min. Mix in tempo pushes on the flats \u2014 3\u20135 min harder, then back off.", emoji: "\ud83d\udeb2" },
+      { type: "swim", label: "Swim", detail: "30 min. Start building some structure if it feels right.", emoji: "\ud83c\udfca" },
+      { type: "yoga", label: "Yoga / Walk", detail: "Yoga week? Great. Otherwise, 60 min walk or jog/walk combo.", emoji: "\ud83e\uddd8" },
+      { type: "walk", label: "Easy Walk or Jog/Walk", detail: "30\u201345 min. Introduce jog intervals if knee is progressing.", emoji: "\ud83d\udeb6" },
+    ],
+  },
+  {
+    name: "Find Your Rhythm",
+    weeks: [7, 8],
+    daysPerWeek: 4,
+    sessions: [
+      { type: "ride", label: "Ride w/ Intervals", detail: "60 min. 4\u20135 harder efforts of 3\u20135 min each. HDL benefit territory.", emoji: "\ud83d\udeb2" },
+      { type: "swim", label: "Swim", detail: "30\u201335 min. Push if it feels good \u2014 zero knee risk intensity outlet.", emoji: "\ud83c\udfca" },
+      { type: "yoga", label: "Yoga or Jog/Walk", detail: "Alternate weeks. Shift ratio toward more jogging if knee cooperates.", emoji: "\ud83e\uddd8" },
+      { type: "ride2", label: "Easy Ride or Walk", detail: "45\u201360 min easy. Chill pace ride, or a long walk for variety.", emoji: "\ud83d\udeb2" },
+    ],
+  },
+];
+
+const NUDGES = [
+  "You\u2019re not training for the Olympics. You\u2019re just showing up.",
+  "10 minutes. That\u2019s all. You almost never stop after 10.",
+  "The hardest part is the decision to start.",
+  "A 2-day week is infinitely better than a 0-day week.",
+  "Your body needs movement, not perfection.",
+  "Consistency beats intensity. Every time.",
+  "This isn\u2019t about earning anything. It\u2019s about feeling like yourself.",
+  "You already know what being active feels like. Go remember.",
+  "Walk counts. Swim counts. 20 minutes counts.",
+  "Lower the bar until showing up feels easy.",
+  "You\u2019re not starting from zero. You\u2019re restarting from experience.",
+  "The PT exercises buy you skiing, surfing, all of it.",
+  "Skip the optimization. Just put a checkmark on the calendar.",
+  "Three days this week. That\u2019s the whole goal.",
+  "Ride to get coffee. That\u2019s a workout. Seriously.",
+];
+
+const PT_REMINDERS = [
+  "10 min of knee exercises \u2014 before or after, your call.",
+  "The boring stuff that lets you ski without worrying.",
+  "Consistency with PT matters more than any single workout.",
+  "The thing that unlocks everything else. 10 minutes.",
+];
+
+// ─── Storage ───
+const KEY = "move-daily-v2";
+function load() { try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch { return null; } }
+function save(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} }
+
+let state = load() || { startDate: todayStr(), log: {}, ptLog: {} };
+
+function todayStr() { return new Date().toISOString().slice(0, 10); }
+
+function getWeekStart(ds) {
+  const d = new Date(ds + "T00:00:00");
+  const day = d.getDay();
+  d.setDate(d.getDate() - (day === 0 ? 6 : day - 1));
+  return d.toISOString().slice(0, 10);
+}
+
+function getWeekNum(start, current) {
+  const s = new Date(start + "T00:00:00"), c = new Date(current + "T00:00:00");
+  return Math.max(1, Math.floor((c - s) / (7 * 864e5)) + 1);
+}
+
+function getLast7() {
+  const days = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    days.push(d.toISOString().slice(0, 10));
+  }
+  return days;
+}
+
+function dailyPick(ds, arr) {
+  let h = 0;
+  for (let i = 0; i < ds.length; i++) { h = ((h << 5) - h) + ds.charCodeAt(i); h |= 0; }
+  return arr[Math.abs(h) % arr.length];
+}
+
+function getStreak() {
+  const today = todayStr();
+  let count = 0;
+  const d = new Date();
+  if (!state.log[today]) d.setDate(d.getDate() - 1);
+  while (state.log[d.toISOString().slice(0, 10)]) { count++; d.setDate(d.getDate() - 1); }
+  if (state.log[today]) count = Math.max(count, 1);
+  return count;
+}
+
+function getWeekCount() {
+  const ws = getWeekStart(todayStr());
+  let c = 0;
+  const d = new Date(ws + "T00:00:00");
+  for (let i = 0; i < 7; i++) { if (state.log[d.toISOString().slice(0, 10)]) c++; d.setDate(d.getDate() + 1); }
+  return c;
+}
+
+// ─── Render ───
+function render() {
+  const today = todayStr();
+  const weekNum = Math.min(getWeekNum(state.startDate, today), 8);
+  const phase = PHASES.find(p => p.weeks.includes(weekNum)) || PHASES[2];
+  const logged = state.log[today] || null;
+  const ptDone = state.ptLog[today] || false;
+  const streak = getStreak();
+  const weekCount = getWeekCount();
+  const last7 = getLast7();
+  const nudge = dailyPick(today, NUDGES);
+  const ptNudge = dailyPick(today, PT_REMINDERS);
+  const dayNames = ["M","T","W","T","F","S","S"];
+  const dayOfWeek = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][new Date().getDay()];
+  const totalDays = Object.keys(state.log).length;
+
+  let html = `
+    <div class="header fade-in">
+      <div class="header-meta">${dayOfWeek} \u2014 Week ${weekNum} of 8</div>
+      <div class="header-title">${phase.name}</div>
+      <div class="header-sub">Target: ${phase.daysPerWeek} days this week</div>
+    </div>
+
+    <div class="nudge fade-in">${nudge}</div>
+
+    <div class="week-dots fade-in">
+      ${last7.map(d => {
+        const has = !!state.log[d];
+        const isToday = d === today;
+        const dayIdx = (new Date(d + "T00:00:00").getDay() + 6) % 7;
+        const cls = has ? "dot filled" : isToday ? "dot today-empty" : "dot empty";
+        const lblCls = isToday ? "dot-label today" : "dot-label";
+        return `<div class="dot-col"><div class="${lblCls}">${dayNames[dayIdx]}</div><div class="${cls}">${has ? "\u2713" : ""}</div></div>`;
+      }).join("")}
+    </div>
+
+    <div class="stats fade-in">
+      <div class="stat"><div class="stat-val">${weekCount}/${phase.daysPerWeek}</div><div class="stat-label">This week</div></div>
+      <div class="stat"><div class="stat-val">${streak} day${streak !== 1 ? "s" : ""}</div><div class="stat-label">Streak</div></div>
+      <div class="stat"><div class="stat-val">${totalDays}</div><div class="stat-label">Total</div></div>
+    </div>`;
+
+  if (logged) {
+    const s = phase.sessions.find(s => s.type === logged);
+    const remaining = phase.daysPerWeek - weekCount;
+    html += `
+    <div class="done-card fade-in">
+      <div class="done-emoji">${s ? s.emoji : "\u2713"}</div>
+      <div class="done-title">Done. ${s ? s.label : logged} logged.</div>
+      <div class="done-sub">${remaining <= 0 ? "Weekly target hit. Everything else is bonus." : `${remaining} more this week to hit target.`}</div>
+      <button class="undo-btn" onclick="undoToday()">Undo</button>
+    </div>`;
+  } else {
+    html += `
+    <div class="fade-in">
+      <div class="sessions-header">What did you do today?</div>
+      <div class="sessions">
+        ${phase.sessions.map(s => `
+          <button class="session-btn" onclick="logSession('${s.type}')">
+            <span class="session-emoji">${s.emoji}</span>
+            <div>
+              <div class="session-label">${s.label}</div>
+              <div class="session-detail">${s.detail}</div>
+            </div>
+          </button>
+        `).join("")}
+      </div>
+    </div>`;
+  }
+
+  html += `
+    <div class="pt-row ${ptDone ? "done" : ""} fade-in" onclick="togglePT()">
+      <div class="pt-check ${ptDone ? "checked" : ""}">${ptDone ? "\u2713" : ""}</div>
+      <div>
+        <div class="pt-label ${ptDone ? "done-label" : ""}">PT Exercises</div>
+        <div class="pt-sub">${ptDone ? "Done for today. Nice." : ptNudge}</div>
+      </div>
+    </div>
+
+    <details>
+      <summary>Full 8-week plan</summary>
+      <div style="padding:8px 0">
+        ${PHASES.map(p => {
+          const isCurrent = p === phase;
+          return `<div class="plan-phase ${isCurrent ? "current" : ""}">
+            <div class="plan-phase-title ${isCurrent ? "current-title" : ""}">
+              Weeks ${p.weeks[0]}\u2013${p.weeks[p.weeks.length-1]}: ${p.name}${isCurrent ? " \u2190 You are here" : ""}
+            </div>
+            ${p.sessions.map(s => `<div class="plan-session">${s.emoji} ${s.label} \u2014 ${s.detail.split(".")[0]}</div>`).join("")}
+          </div>`;
+        }).join("")}
+      </div>
+    </details>
+
+    <details>
+      <summary style="color:var(--text-faint);font-size:11px">Settings</summary>
+      <div style="padding:12px 0">
+        <div style="font-size:11px;color:var(--text-light);margin-bottom:8px">Start date: ${state.startDate}</div>
+        <button class="settings-btn" onclick="resetAll()">Reset everything</button>
+      </div>
+    </details>
+
+    <div class="footer">Move Daily \u2014 Week ${weekNum} of 8</div>`;
+
+  document.getElementById("app").innerHTML = html;
+}
+
+// ─── Actions ───
+window.logSession = function(type) {
+  state.log[todayStr()] = type;
+  save(state);
+  render();
+};
+
+window.undoToday = function() {
+  delete state.log[todayStr()];
+  save(state);
+  render();
+};
+
+window.togglePT = function() {
+  const today = todayStr();
+  state.ptLog[today] = !state.ptLog[today];
+  save(state);
+  render();
+};
+
+window.resetAll = function() {
+  if (confirm("Reset all progress? This can\u2019t be undone.")) {
+    state = { startDate: todayStr(), log: {}, ptLog: {} };
+    save(state);
+    render();
+  }
+};
+
+// ─── Init ───
+render();
+</script>
+</body>
+</html>
